@@ -1,45 +1,52 @@
-# fzf
-command -v fzf >/dev/null && source <(fzf --zsh)
+# ---------- PATH ----------
+export PATH="/opt/nvim-linux-x86_64/bin:$PATH"
 
-command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
+# ---------- History ----------
+HISTFILE=~/.zsh_history
+HISTSIZE=50000
+SAVEHIST=50000
+setopt HIST_IGNORE_ALL_DUPS SHARE_HISTORY
 
-# eza aliases
+# ---------- Completion (cached) ----------
+autoload -Uz compinit
+if [[ -n ~/.zcompdump(#qN.mh+24) ]]; then
+  compinit
+else
+  compinit -C
+fi
+zstyle ':completion:*' menu select
+
+# ---------- Cache slow init output ----------
+_cache_init() {
+  local name=$1; shift
+  local file=~/.cache/zsh/$name.zsh
+  mkdir -p ~/.cache/zsh
+  if [[ ! -s $file || $(command -v "$1") -nt $file ]]; then
+    "$@" > "$file" 2>/dev/null
+  fi
+  source "$file"
+}
+
+command -v fzf      >/dev/null && _cache_init fzf fzf --zsh
+command -v zoxide   >/dev/null && _cache_init zoxide zoxide init zsh
+command -v starship >/dev/null && _cache_init starship starship init zsh --print-full-init
+
+# ---------- eza ----------
 if command -v eza >/dev/null; then
-  alias ls='eza --icons --group-directories-first'
-  alias ll='eza -lah --icons --group-directories-first'
+  alias ls='eza --group-directories-first'
+  alias ll='eza -lah --group-directories-first'
 fi
 
-# plugins
-[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ] && \
+# ---------- Plugins ----------
+if [ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
+  ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
+  ZSH_AUTOSUGGEST_USE_ASYNC=1
   source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+fi
 
-# starship
-command -v starship >/dev/null && eval "$(starship init zsh)"
-
-# syntax highlighting (last)
+# syntax highlighting must be last
 [ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && \
   source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh 
 
 
-# fix installation
-# sudo apt install zsh-autosuggestions zsh-syntax-highlighting fzf zoxide 
-#
-#
-#  starship (official installer)
-#  curl -sS https://starship.rs/install.sh | sh
-
-# eza (Ubuntu  has it in apt)
-# sudo apt install eza 
-#
-# sudo mkdir -p /etc/apt/keyrings
-# wget -qO- https://raw.githubusercontent.com/eza-community/eza/main/deb.asc | sudo gpg --dearmor -o /etc/apt/keyrings/gierens.gpg
-# echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main" | sudo tee /etc/apt/sources.list.d/gierens.list
-# sudo apt update
-# sudo apt install eza 
-# 
-
-# check 
-# which fzf zoxide starship eza
-# ls /usr/share/zsh-autosuggestions /usr/share/zsh-syntax-highlighting
-export PATH="/opt/nvim-linux-x86_64/bin:$PATH"
 
