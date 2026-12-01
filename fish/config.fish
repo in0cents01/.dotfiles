@@ -1,18 +1,14 @@
 # ~/.config/fish/config.fish
 
-# ---------- Environment (runs for every fish, including `fish -c`) ----------
 set -gx EDITOR nvim
 set -gx HELIX_RUNTIME ~/git/helix/runtime
 
-# ---------- Interactive only ----------
 if status is-interactive
 
-    # Load extra files only if they exist
     for f in aliases.fish system.fish
         test -f $__fish_config_dir/$f; and source $__fish_config_dir/$f
     end
 
-    # opam
     type -q opam; and eval (opam env)
 
     # cht.sh completion
@@ -25,9 +21,6 @@ if status is-interactive
         set -gx MANPAGER "bat -plman"
     end
 
-    # ---------- Utilities ----------
-
-    # yazi: cd into the directory you were in when you quit
     if type -q yazi
         function y
             set tmp (mktemp -t "yazi-cwd.XXXXXX")
@@ -40,7 +33,6 @@ if status is-interactive
         alias f=y
     end
 
-    # Move $to's contents... swap: move $from to $to, then symlink $from -> $to
     function ln-swap -a from to
         if test -e "$to"
             echo "ln-swap: $to already exists, aborting" >&2
@@ -53,8 +45,7 @@ if status is-interactive
         ln-swap ~/.config/$what ~/dotfiles/.config/$what
     end
 
-    # ---------- Keybinds (fish 4.0+ syntax) ----------
-    bind ctrl-z 'fg 2>/dev/null; commandline -f repaint'  # reopen with C-z
+    bind ctrl-z 'fg 2>/dev/null; commandline -f repaint' # reopen with C-z
     bind alt-v fish_clipboard_paste
     bind ctrl-h backward-delete-char
     bind super-backspace backward-kill-word
@@ -62,7 +53,6 @@ if status is-interactive
     bind alt-z undo
     bind alt-shift-z redo
 
-    # Zellij file picker
     set -q ZELLIJ_SESSION_NAME; and bind alt-e 'cd (zellij pipe -p filepicker)'
 
 end
