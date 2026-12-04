@@ -26,8 +26,9 @@ fi
 zstyle ':completion:*' menu select
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
-# ---------- Cache slow init output ----------
-_cache_init() {
+# ---------- Cache slow init output ---------- 
+_cache_init() { 
+
   local name=$1; shift
   local file=~/.cache/zsh/$name.zsh
   mkdir -p ~/.cache/zsh
