@@ -1,5 +1,13 @@
 # ---------- PATH ----------
 export PATH="/opt/nvim-linux-x86_64/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+
+# ---------- Editor / locale ----------
+export EDITOR=nvim
+export VISUAL=nvim
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
+export COLORTERM=truecolor
 
 # ---------- History ----------
 HISTFILE=~/.zsh_history
@@ -15,6 +23,7 @@ else
   compinit -C
 fi
 zstyle ':completion:*' menu select
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
 # ---------- Cache slow init output ----------
 _cache_init() {
@@ -27,15 +36,41 @@ _cache_init() {
   source "$file"
 }
 
-command -v fzf      >/dev/null && _cache_init fzf fzf --zsh
+# ---------- fzf (with icons in previews) ----------
+if command -v fzf >/dev/null; then
+  if command -v fd >/dev/null; then
+    export FZF_DEFAULT_COMMAND='fd --hidden --strip-cwd-prefix --exclude .git'
+    export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+    export FZF_ALT_C_COMMAND='fd --type d --hidden --strip-cwd-prefix --exclude .git'
+  fi
+  export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border rounded'
+  if command -v eza >/dev/null; then
+    export FZF_ALT_C_OPTS="--preview 'eza --tree --icons --color=always --level=2 {} | head -200'"
+  fi
+  _cache_init fzf fzf --zsh
+fi
+
 command -v zoxide   >/dev/null && _cache_init zoxide zoxide init zsh
 command -v starship >/dev/null && _cache_init starship starship init zsh --print-full-init
 
-# ---------- eza ----------
+# ---------- eza (icons everywhere) ----------
 if command -v eza >/dev/null; then
-  alias ls='eza --group-directories-first'
-  alias ll='eza -lah --group-directories-first'
+  alias ls='eza --icons --group-directories-first'
+  alias ll='eza -lah --icons --group-directories-first'
+  alias la='eza -a --icons --group-directories-first'
+  alias lt='eza --tree --level=2 --icons --group-directories-first'
+  alias lta='eza --tree --level=2 -a --icons --group-directories-first --ignore-glob=".git"'
 fi
+
+# ---------- Aliases ----------
+alias v='nvim'
+alias vi='nvim'
+alias vim='nvim'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias grep='grep --color=auto'
+command -v bat >/dev/null && alias cat='bat --paging=never'
+command -v batcat >/dev/null && alias cat='batcat --paging=never'
 
 # ---------- Plugins ----------
 if [ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
@@ -46,7 +81,4 @@ fi
 
 # syntax highlighting must be last
 [ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && \
-  source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh 
-
-
-
+  source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
