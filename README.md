@@ -20,9 +20,11 @@
 
 ## Preview
 
-![Neovim and tmux dotfiles preview](./assets/dotfiles-preview.png)
+![Neovim and tmux dotfiles preview](./assets/2.png)
 
 ![Neovim and tmux dotfiles gray preview](./assets/dotfiles_gray.png)
+![Neovim and tmux dotfiles gray preview](./assets/dotfiles-preview.png)
+
 
 
 ## Requirements
