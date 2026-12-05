@@ -1,8 +1,6 @@
 -- ~/.config/nvim/lua/plugins/errorlens.lua
 
-----------------------------------------------------------------------
 -- Colors (picked to read well on a light background)
-----------------------------------------------------------------------
 local function colors()
 	local set = vim.api.nvim_set_hl
 	local c = {
@@ -19,9 +17,6 @@ local function colors()
 	end
 end
 
-----------------------------------------------------------------------
--- Keep each message on ONE line (cut with … if too long)
-----------------------------------------------------------------------
 local function fit(d)
 	local msg = d.message:gsub("\n.*", "")
 	local info = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1]
@@ -36,9 +31,7 @@ local function fit(d)
 	return msg
 end
 
-----------------------------------------------------------------------
 -- Apply the error lens look
-----------------------------------------------------------------------
 local function apply()
 	vim.diagnostic.config({
 		virtual_text = { prefix = "■", spacing = 2, source = false, format = fit },
@@ -65,9 +58,6 @@ vim.api.nvim_create_autocmd("ColorScheme", { callback = colors })
 
 vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, { desc = "Show error" })
 
-----------------------------------------------------------------------
--- Error list panel
-----------------------------------------------------------------------
 return {
 	{
 		"folke/trouble.nvim",
