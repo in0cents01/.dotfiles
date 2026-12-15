@@ -1,6 +1,7 @@
 # ---------- PATH ----------
 export PATH="/opt/nvim-linux-x86_64/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
+
 # ---------- Editor / locale ----------
 export EDITOR=nvim
 export VISUAL=nvim
@@ -97,5 +98,9 @@ fi
 
 # syntax highlighting must be last
 [ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && \
-  source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+  source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh 
+
+
+
+
 
