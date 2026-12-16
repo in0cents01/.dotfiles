@@ -16,7 +16,7 @@
 
 ## Preview
 
-![Neovim and tmux preview](/assets/dot.png)
+![Neovim and tmux preview](/assets/main.png)
 
 
 ## Installation
@@ -29,8 +29,6 @@ sudo rm -rf /opt/nvim-linux-x86_64
 sudo tar -C /opt -xzf nvim-linux-x86_64.tar.gz
 echo 'export PATH="$PATH:/opt/nvim-linux-x86_64/bin"' >> ~/.zshrc
 ```
-
-Restart your shell, then check with `nvim --version`.
 
 ### 2. Install a Nerd Font
 
@@ -45,8 +43,6 @@ fc-cache -fv
 fc-list | grep -i "Iosevka Nerd"
 
 ```
-
-Then set your terminal to use **Iosevka Nerd Font Mono** (for kitty: `font_family Iosevka Nerd Font Mono` in `kitty.conf`).
 
 ### 3. Clone the repository
 
@@ -65,8 +61,6 @@ mv ~/.cache/nvim       ~/.cache/nvim.bak       2>/dev/null
 
 ### 5. Link the configs
 
-Adjust the paths on the left if your folders are named differently.
-
 ```sh
 ln -s ~/.dotfiles/nvim   ~/.config/nvim
 ln -s ~/.dotfiles/kitty  ~/.config/kitty
@@ -80,9 +74,6 @@ ln -s ~/.dotfiles/starship/starship.toml ~/.config/starship.toml
 ```sh
 nvim
 ```
-
-Wait for `lazy.nvim` to install all plugins, restart Neovim, then run `:Mason` to check that language servers installed, and `:checkhealth` if anything looks wrong.
-
 ## Credits
 
 Built on [LazyVim](https://github.com/LazyVim/LazyVim). Thanks everyone!
