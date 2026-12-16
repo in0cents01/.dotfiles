@@ -16,31 +16,8 @@
 
 ## Preview
 
-![Neovim and tmux preview](./assets/2.png)
+![Neovim and tmux preview](/assets/dot.png)
 
-![Neovim and tmux gray theme preview](./assets/dotfiles_gray.png)
-
-![Neovim and tmux full preview](./assets/dotfiles-preview.png)
-
-## Requirements
-
-| Tool | Purpose |
-| :-- | :-- |
-| `Neovim 0.12.5` | Editor |
-| `git` | Clone repo, plugin installation |
-| `build-essential` `curl` `unzip` | Treesitter parsers and Mason downloads |
-| `ripgrep` `fd-find` `fzf` | Fuzzy search |
-| `lazygit` | Git UI inside LazyVim |
-| `nodejs` `npm` | Needed by many Mason language servers |
-| `zsh` `tmux` `kitty` `starship` | Shell, multiplexer, terminal, prompt |
-| Nerd Font | Icons (uses **Iosevka Nerd Font Mono**) |
-
-> On Debian/Ubuntu, `fd-find` installs the binary as `fdfind`. Create the `fd` alias:
->
-> ```sh
-> mkdir -p ~/.local/bin
-> ln -s "$(which fdfind)" ~/.local/bin/fd
-> ```
 
 ## Installation
 
@@ -66,6 +43,7 @@ mkdir -p ~/.local/share/fonts/IosevkaNerdFont
 )
 fc-cache -fv
 fc-list | grep -i "Iosevka Nerd"
+
 ```
 
 Then set your terminal to use **Iosevka Nerd Font Mono** (for kitty: `font_family Iosevka Nerd Font Mono` in `kitty.conf`).
@@ -104,13 +82,6 @@ nvim
 ```
 
 Wait for `lazy.nvim` to install all plugins, restart Neovim, then run `:Mason` to check that language servers installed, and `:checkhealth` if anything looks wrong.
-
-## Keybindings
-
-| Key | Action |
-| :-- | :-- |
-| `jj` | Exit insert mode (Esc) |
-| `F6` | Run current file |
 
 ## Credits
 
