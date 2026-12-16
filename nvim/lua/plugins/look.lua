@@ -1,4 +1,5 @@
--- ~/.config/nvim/lua/plugins/look.lua  (flat minimal look, colors matched to screenshot)
+-- ~/.config/nvim/lua/plugins/look.lua
+-- flat minimal look: soft blue / orange / purple / green, transparent bg, no bold, no italic
 vim.opt.termguicolors = true
 vim.o.background = "dark"
 vim.opt.number = true
@@ -20,18 +21,26 @@ pcall(function()
 	vim.o.winborder = "none"
 end)
 
--- palette sampled from the screenshot
-local bg = "#0b1013" -- near-black with a slight blue tint
-local fg = "#d0d0d0" -- plain text, identifiers, macros
-local dim = "#505050" -- line numbers, end-of-buffer
-local orange = "#e09956" -- keywords: while / if / switch / case
+-- set to false if you want a solid background again
+local transparent = true
+
+-- palette
+local bg_solid = "#0b1013"
+local bg = transparent and "NONE" or bg_solid
+local fg = "#dde3e6" -- plain text
+local dim = "#5f6b73" -- line numbers, end-of-buffer
 local comment = "#8fa0ab" -- grey-blue comments
-local string = "#c8665c" -- "%i DWORD fifo\n"
-local number = "#d9585f" -- 0, ~0, 0xFFFF0000
-local search_bg = "#f0b878" -- orange search highlight
-local visual_bg = "#26323a"
-local float_bg = "#141b20" -- popup menus / floats, slightly lighter than bg
-local sel_bg = "#2c3840" -- selected completion item
+
+local blue = "#8fc4f5" -- light blue: functions, directories
+local orange = "#f0b27a" -- light orange: keywords
+local purple = "#c9a9e8" -- light purple: types, numbers
+local green = "#a8d8a0" -- light green: strings
+
+local search_bg = "#f5cc9a"
+local search_fg = "#0b1013"
+local visual_bg = "#26343d"
+local float_bg = "#141b20" -- popups stay solid so they are readable
+local sel_bg = "#2f3d47"
 
 local function apply_look()
 	local set = vim.api.nvim_set_hl
@@ -42,35 +51,42 @@ local function apply_look()
 		"NormalNC",
 		"SignColumn",
 		"StatusLine",
+		"StatusLineNC",
+		"MsgArea",
 		"NeoTreeNormal",
 		"NeoTreeNormalNC",
 	}) do
 		set(0, name, { fg = fg, bg = bg })
 	end
-	set(0, "LineNr", { fg = dim })
-	set(0, "CursorLineNr", { fg = fg })
-	set(0, "EndOfBuffer", { fg = dim })
-	set(0, "WinSeparator", { fg = "#666666" })
-	set(0, "Directory", { fg = "#7aafc4" })
+	set(0, "LineNr", { fg = dim, bg = bg })
+	set(0, "CursorLineNr", { fg = fg, bg = bg })
+	set(0, "EndOfBuffer", { fg = dim, bg = bg })
+	set(0, "WinSeparator", { fg = "#4a5760", bg = bg })
+	set(0, "Directory", { fg = blue })
 	set(0, "Title", { fg = orange })
 
-	-- syntax: only keywords, comments, strings and numbers get color
+	-- plain text groups
 	for _, name in ipairs({
 		"Identifier",
-		"Function",
-		"Type",
-		"Constant",
 		"Special",
 		"Operator",
 		"Delimiter",
-		"Structure",
-		"Typedef",
-		"StorageClass",
-		"Boolean",
 		"Macro",
 	}) do
 		set(0, name, { fg = fg })
 	end
+
+	-- light blue: functions and constants
+	for _, name in ipairs({ "Function", "Constant", "Boolean" }) do
+		set(0, name, { fg = blue })
+	end
+
+	-- light purple: types and structures
+	for _, name in ipairs({ "Type", "Structure", "Typedef", "StorageClass" }) do
+		set(0, name, { fg = purple })
+	end
+
+	-- light orange: keywords
 	for _, name in ipairs({
 		"Statement",
 		"Keyword",
@@ -85,32 +101,44 @@ local function apply_look()
 	}) do
 		set(0, name, { fg = orange })
 	end
-	set(0, "Comment", { fg = comment })
-	set(0, "String", { fg = string })
-	set(0, "Character", { fg = string })
-	set(0, "SpecialChar", { fg = string })
-	set(0, "Number", { fg = number })
-	set(0, "Float", { fg = number })
 
-	-- treesitter groups that don't link back cleanly
+	set(0, "Comment", { fg = comment })
+
+	-- light green: strings
+	set(0, "String", { fg = green })
+	set(0, "Character", { fg = green })
+	set(0, "SpecialChar", { fg = green })
+
+	-- light purple: numbers
+	set(0, "Number", { fg = purple })
+	set(0, "Float", { fg = purple })
+
+	-- treesitter
 	set(0, "@variable", { fg = fg })
+	set(0, "@variable.parameter", { fg = fg })
 	set(0, "@property", { fg = fg })
-	set(0, "@constant", { fg = fg })
+	set(0, "@constant", { fg = blue })
 	set(0, "@constant.macro", { fg = fg })
-	set(0, "@function.call", { fg = fg })
-	set(0, "@type", { fg = fg })
+	set(0, "@function", { fg = blue })
+	set(0, "@function.call", { fg = blue })
+	set(0, "@function.method", { fg = blue })
+	set(0, "@type", { fg = purple })
+	set(0, "@type.builtin", { fg = purple })
+	set(0, "@keyword", { fg = orange })
 	set(0, "@punctuation", { fg = fg })
-	set(0, "@string.escape", { fg = string })
+	set(0, "@string", { fg = green })
+	set(0, "@string.escape", { fg = blue })
+	set(0, "@number", { fg = purple })
 	set(0, "@comment", { fg = comment })
 
-	-- search / selection like the screenshot (orange blocks)
-	set(0, "Search", { fg = bg, bg = search_bg })
-	set(0, "IncSearch", { fg = bg, bg = search_bg })
-	set(0, "CurSearch", { fg = bg, bg = search_bg })
+	-- search / selection
+	set(0, "Search", { fg = search_fg, bg = search_bg })
+	set(0, "IncSearch", { fg = search_fg, bg = search_bg })
+	set(0, "CurSearch", { fg = search_fg, bg = search_bg })
 	set(0, "Visual", { bg = visual_bg })
-	set(0, "MatchParen", { fg = orange, bold = true })
+	set(0, "MatchParen", { fg = orange, underline = true })
 
-	-- floating windows and completion menu: flat, no borders, no icons
+	-- floating windows and completion menu
 	for _, name in ipairs({ "NormalFloat", "FloatBorder", "FloatTitle", "Pmenu", "PmenuSbar", "PmenuThumb" }) do
 		set(0, name, { fg = fg, bg = float_bg })
 	end
@@ -121,52 +149,59 @@ local function apply_look()
 	set(0, "BlinkCmpMenuBorder", { fg = float_bg, bg = float_bg })
 	set(0, "BlinkCmpMenuSelection", { fg = "#ffffff", bg = sel_bg })
 	set(0, "BlinkCmpLabel", { fg = fg })
-	set(0, "BlinkCmpLabelMatch", { fg = orange, bold = true })
+	set(0, "BlinkCmpLabelMatch", { fg = orange })
 	set(0, "BlinkCmpLabelDeprecated", { fg = dim, strikethrough = true })
 	set(0, "BlinkCmpLabelDetail", { fg = dim })
 	set(0, "BlinkCmpDoc", { fg = fg, bg = float_bg })
 	set(0, "BlinkCmpDocBorder", { fg = float_bg, bg = float_bg })
 	set(0, "BlinkCmpSignatureHelp", { fg = fg, bg = float_bg })
 	set(0, "BlinkCmpSignatureHelpBorder", { fg = float_bg, bg = float_bg })
-	set(0, "BlinkCmpSignatureHelpActiveParameter", { fg = orange, bold = true })
+	set(0, "BlinkCmpSignatureHelpActiveParameter", { fg = orange, underline = true })
 	set(0, "WhichKeyNormal", { fg = fg, bg = float_bg })
 
-	-- diagnostics: plain underline, no colored signs or text
-	for _, level in ipairs({ "Error", "Warn", "Info", "Hint", "Ok" }) do
-		set(0, "Diagnostic" .. level, { fg = orange })
-		set(0, "DiagnosticUnderline" .. level, { underline = true, sp = orange })
-	end
+	-- diagnostics: underline only, in the soft colors
+	set(0, "DiagnosticError", { fg = orange })
+	set(0, "DiagnosticWarn", { fg = orange })
+	set(0, "DiagnosticInfo", { fg = blue })
+	set(0, "DiagnosticHint", { fg = green })
+	set(0, "DiagnosticOk", { fg = green })
+	set(0, "DiagnosticUnderlineError", { underline = true, sp = orange })
+	set(0, "DiagnosticUnderlineWarn", { underline = true, sp = orange })
+	set(0, "DiagnosticUnderlineInfo", { underline = true, sp = blue })
+	set(0, "DiagnosticUnderlineHint", { underline = true, sp = green })
+	set(0, "DiagnosticUnderlineOk", { underline = true, sp = green })
 end
 
--- No italic anywhere
-
-local function remove_italic()
+-- no italic and no bold anywhere
+local function remove_italic_bold()
 	for name, h in pairs(vim.api.nvim_get_hl(0, {})) do
 		if not h.link then
 			h.italic = false
+			h.bold = false
 			h.default = nil
 			pcall(vim.api.nvim_set_hl, 0, name, h)
 		end
 	end
 end
 
-vim.api.nvim_create_autocmd("ColorScheme", {
-	callback = function()
-		apply_look()
-		remove_italic()
-	end,
-})
+local function refresh()
+	apply_look()
+	remove_italic_bold()
+end
+
+vim.api.nvim_create_autocmd("ColorScheme", { callback = refresh })
 -- again after plugins have added their own colors
 vim.api.nvim_create_autocmd("User", {
 	pattern = "VeryLazy",
-	callback = vim.schedule_wrap(function()
-		apply_look()
-		remove_italic()
-	end),
+	callback = vim.schedule_wrap(refresh),
 })
 vim.cmd.colorscheme("default")
 
-local flat = { a = { fg = fg, bg = bg, gui = "bold" }, b = { fg = fg, bg = bg }, c = { fg = fg, bg = bg } }
+local flat = {
+	a = { fg = fg, bg = bg },
+	b = { fg = fg, bg = bg },
+	c = { fg = fg, bg = bg },
+}
 
 return {
 	{ "lewis6991/gitsigns.nvim", enabled = false },
@@ -180,6 +215,50 @@ return {
 	{ "ellisonleao/gruvbox.nvim", enabled = false },
 	{ "folke/tokyonight.nvim", enabled = false },
 	{ "LazyVim/LazyVim", optional = true, opts = { colorscheme = "default" } },
+
+	---------------------------------------------------------------------------
+	-- added plugins
+	---------------------------------------------------------------------------
+
+	-- treesitter: better syntax colors (needed for the blue/purple/green groups)
+	{
+		"nvim-treesitter/nvim-treesitter",
+		opts = function(_, opts)
+			opts.ensure_installed = opts.ensure_installed or {}
+			vim.list_extend(opts.ensure_installed, {
+				"c",
+				"cpp",
+				"lua",
+				"python",
+				"bash",
+				"json",
+				"yaml",
+				"markdown",
+				"markdown_inline",
+				"vim",
+				"vimdoc",
+			})
+		end,
+	},
+
+	-- show real colors for hex codes like #8fc4f5 (handy while editing this file)
+	{
+		"catgoose/nvim-colorizer.lua",
+		event = "BufReadPre",
+		opts = {
+			user_default_options = { names = false, mode = "background" },
+		},
+	},
+
+	-- fast motion: press s then two letters to jump
+	{
+		"folke/flash.nvim",
+		optional = true,
+		opts = { modes = { search = { enabled = false } } },
+	},
+
+	-- auto close brackets and quotes
+	{ "nvim-mini/mini.pairs", optional = true, event = "VeryLazy", opts = {} },
 
 	-- completion menu: text only, no icons, no borders, no auto docs, no ghost text
 	{
@@ -196,7 +275,7 @@ return {
 			opts.completion.menu.border = "none"
 			opts.completion.menu.scrollbar = false
 			opts.completion.menu.draw = opts.completion.menu.draw or {}
-			opts.completion.menu.draw.columns = { { "label" } } -- label only, no icon / kind column
+			opts.completion.menu.draw.columns = { { "label" } }
 
 			opts.signature = { enabled = true, window = { border = "none", show_documentation = false } }
 			return opts
@@ -224,6 +303,7 @@ return {
 	-- which-key: no icons, no border
 	{ "folke/which-key.nvim", optional = true, opts = { icons = { mappings = false }, win = { border = "none" } } },
 
+	-- statusline
 	{
 		"nvim-lualine/lualine.nvim",
 		opts = function()
