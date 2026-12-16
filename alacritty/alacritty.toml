@@ -1,18 +1,13 @@
 [window]
 padding = { x = 10, y = 8 }
 decorations = "Full"         # or "None" for borderless
-opacity = 1 
+opacity = 0.99 
 dynamic_padding = true  
 decorations_theme_variant = "Dark"
 
-# [font]
-# normal = { family = "Iosevka Nerd Font Mono", style = "Regular" }
-# size = 12
-
 [font]
-normal = { family = "Comic Mono", style = "Regular" }
-bold = { family = "Comic Mono", style = "Light" }
-size = 12.0
+normal = { family = "Comic Mono", style = "Light" }
+size = 11.5
 
 [cursor]
 style = { shape = "Block", blinking = "Off" }
@@ -24,7 +19,8 @@ history = 10000
 bindings = [
   { key = "F11", action = "ToggleFullscreen" },
 ]
+
 [colors.primary]
 background = "#0d1526"
-foreground = "#c8d3e8" 
+foreground = "#c8d3e8"
 
