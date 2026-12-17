@@ -23,3 +23,7 @@ map("n", "yw", '"+yw', vim.tbl_extend("force", opts, { desc = "Copy word" }))
 map("n", "y$", '"+y$', vim.tbl_extend("force", opts, { desc = "Copy to end of line" }))
 map("n", "p", '"+p', vim.tbl_extend("force", opts, { desc = "Paste after cursor / below line" }))
 map("n", "P", '"+P', vim.tbl_extend("force", opts, { desc = "Paste before cursor / above line" }))
+
+-- Ctrl+G scrolls up, Ctrl+D scrolls down, both keep the cursor centered
+vim.keymap.set({ "n", "v" }, "<C-d>", "<C-d>zz", { desc = "Scroll down, center" })
+vim.keymap.set({ "n", "v" }, "<C-g>", "<C-u>zz", { desc = "Scroll up, center" })
