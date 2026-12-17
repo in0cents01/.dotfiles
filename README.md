@@ -63,6 +63,24 @@ mv ~/.cache/nvim       ~/.cache/nvim.bak       2>/dev/null
 ```sh
 nvim
 ```
+
+### 6. Manage Neovim plugins
+
+Plugins are managed by lazy.nvim and installed automatically on first launch. To manage them manually:
+
+```vim
+:Lazy install    " install missing plugins only
+:Lazy sync       " install missing + update + clean unused
+:Lazy restore    " pin versions to lazy-lock.json
+:Lazy clean      " remove disabled/unused plugins
+```
+
+From the terminal (headless, plugins only — no Mason tools):
+
+```sh
+nvim --headless "+Lazy! install" +qa
+```
+
 ## Credits
 
 Built on [LazyVim](https://github.com/LazyVim/LazyVim). Thanks everyone!
