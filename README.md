@@ -59,17 +59,8 @@ mv ~/.local/state/nvim ~/.local/state/nvim.bak 2>/dev/null
 mv ~/.cache/nvim       ~/.cache/nvim.bak       2>/dev/null
 ```
 
-### 5. Link the configs
 
-```sh
-ln -s ~/.dotfiles/nvim   ~/.config/nvim
-ln -s ~/.dotfiles/kitty  ~/.config/kitty
-ln -s ~/.dotfiles/tmux   ~/.config/tmux
-ln -s ~/.dotfiles/zsh/.zshrc ~/.zshrc
-ln -s ~/.dotfiles/starship/starship.toml ~/.config/starship.toml
-```
-
-### 6. First launch
+### 5. First launch
 
 ```sh
 nvim
