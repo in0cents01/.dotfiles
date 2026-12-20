@@ -19,6 +19,9 @@
 ![Neovim and tmux preview](/assets/main.png)
 
 
+## Jupyter for neovim
+![jupyter in neovim](/assets/github.gif)
+
 ## Installation
 
 ### 1. Install Neovim 0.12.5 (Linux x86_64)
