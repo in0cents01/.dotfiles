@@ -20,7 +20,7 @@
 
 
 ## Jupyter for neovim
-![jupyter in neovim](/assets/github.gif)
+![jupyter in neovim](/assets/ts.gif)
 
 ## Installation
 
