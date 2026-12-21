@@ -78,11 +78,6 @@ Plugins are managed by lazy.nvim and installed automatically on first launch. To
 :Lazy clean      " remove disabled/unused plugins
 ```
 
-From the terminal (headless, plugins only — no Mason tools):
-
-```sh
-nvim --headless "+Lazy! install" +qa
-```
 
 ## Credits
 
