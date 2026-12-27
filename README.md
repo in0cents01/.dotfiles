@@ -1,5 +1,5 @@
 <div align="center">
-  
+
 # .dotfiles
 
 ![Neovim](https://img.shields.io/badge/Neovim-0.12.5-57A143?style=for-the-badge&logo=neovim&logoColor=white)
@@ -16,11 +16,20 @@
 
 ## Preview
 
-![Neovim and tmux preview](/assets/main.png)
+![Neovim and tmux preview](/assets/preview.png)
 
 
-## Jupyter for neovim
-![jupyter in neovim](/assets/ts.gif)
+## Jupyter Neovim
+
+
+![jupyter in neovim](/assets/jupyter.gif) 
+
+
+## Markdown Neovim
+
+
+![Markdown neovim](/assets/video.gif) 
+
 
 ## Installation
 
