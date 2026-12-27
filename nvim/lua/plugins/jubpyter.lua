@@ -1,346 +1,409 @@
-local nvim_venv = vim.fn.expand("~/.venvs/nvim")
-vim.g.python3_host_prog = nvim_venv .. "/bin/python"
-vim.env.PATH = nvim_venv .. "/bin:" .. vim.env.PATH
+-- ~/.config/nvim/lua/plugins/jupyter.lua
+-- Jupyter notebooks, VSCode style:
+--   `# %%` cells · F6 run cell · F9 new code cell · outputs inline below the cell
+-- molten-nvim runs the kernel and renders output, jupytext.nvim opens .ipynb as python.
 
-local marker = "^# %%%%"
+local venv = vim.fn.expand("~/.venvs/nvim")
+if vim.fn.executable(venv .. "/bin/python") == 1 then
+  vim.g.python3_host_prog = vim.g.python3_host_prog or (venv .. "/bin/python")
+  if not (vim.env.PATH or ""):find(venv .. "/bin", 1, true) then
+    vim.env.PATH = venv .. "/bin:" .. (vim.env.PATH or "") -- so jupytext.nvim finds the `jupytext` CLI
+  end
+end
 
+local marker = "^#%s*%%" -- `# %%` or `#%%`
+local ns = vim.api.nvim_create_namespace("jupyter_cells")
+
+-- An empty .ipynb is not valid JSON, so jupytext can't read it. Seed a minimal
+-- notebook first; jupytext's own BufReadCmd (registered later) does the rest.
 vim.api.nvim_create_autocmd("BufReadCmd", {
-	pattern = "*.ipynb",
-	callback = function(ev)
-		local path = vim.fn.resolve(vim.fn.expand(ev.match))
-		local f = io.open(path, "r")
-		if not f then
-			return
-		end
-		local content = f:read("*a")
-		f:close()
-		if content and content:match("%S") then
-			return
-		end
-		local out = io.open(path, "w")
-		if not out then
-			return
-		end
-		out:write(
-			'{"cells": [], "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}'
-		)
-		out:close()
-	end,
+  pattern = "*.ipynb",
+  callback = function(ev)
+    local path = vim.fn.resolve(vim.fn.expand(ev.match))
+    local f = io.open(path, "r")
+    local content = f and f:read("*a")
+    if f then
+      f:close()
+    end
+    if content and content:match("%S") then
+      return
+    end
+    local out = io.open(path, "w")
+    if not out then
+      return
+    end
+    out:write(vim.json.encode({
+      cells = {},
+      metadata = {
+        kernelspec = { display_name = "Python 3", language = "python", name = "python3" },
+      },
+      nbformat = 4,
+      nbformat_minor = 5,
+    }))
+    out:close()
+  end,
 })
+
+local function molten_ready()
+  local ok, status = pcall(require, "molten.status")
+  return ok and status.initialized() ~= ""
+end
+
+local function buf_has_kernel()
+  local ok, kernels = pcall(vim.fn.MoltenRunningKernels, true)
+  return ok and type(kernels) == "table" and #kernels > 0
+end
+
+local function cell_list(buf)
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local marks = {}
+  for i, line in ipairs(lines) do
+    if line:match(marker) then
+      marks[#marks + 1] = i
+    end
+  end
+  if #marks == 0 then
+    return { { mark = 0, first = 1, last = #lines, code = true } }
+  end
+  local list = {}
+  for n, m in ipairs(marks) do
+    local last = (marks[n + 1] or (#lines + 1)) - 1
+    while last > m and lines[last]:match("^%s*$") do
+      last = last - 1
+    end
+    list[n] = {
+      mark = m,
+      first = m + 1,
+      last = last,
+      code = not lines[m]:find("markdown", 1, true),
+    }
+  end
+  return list
+end
 
 local function set_highlights()
-	local hl = vim.api.nvim_set_hl
-	hl(0, "JupyterCellLine", { bg = "#252526" })
-	hl(0, "JupyterCellMark", { fg = "#4ec9b0", bg = "#252526" })
-	hl(0, "JupyterCellHint", { fg = "#858585" })
-	hl(0, "JupyterCellBorder", { fg = "#3c3c3c" })
-	hl(0, "JupyterBar", { fg = "#d4d4d4", bg = "#252526" })
-	hl(0, "MoltenCell", { bg = "#1e1e1e" })
-	hl(0, "MoltenVirtualText", { fg = "#9cdcfe" })
-	hl(0, "MoltenOutputWin", { fg = "#d4d4d4", bg = "#252526" })
-	hl(0, "MoltenOutputBorder", { fg = "#3c3c3c" })
-	hl(0, "MoltenOutputBorderSuccess", { fg = "#89d185" })
-	hl(0, "MoltenOutputBorderFail", { fg = "#f48771" })
-end
+  local set = vim.api.nvim_set_hl
+  -- colors from the palette in look.lua
+  local fg, dim, green, orange = "#dde3e6", "#5f6b73", "#a8d8a0", "#f0b27a"
+  local cell_bg, border = "#141b20", "#4a5760"
 
-local function ready()
-	return require("molten.status").initialized() ~= ""
+  set(0, "JupyterBar", { fg = fg })
+  set(0, "JupyterCellLine", { bg = cell_bg })
+  set(0, "JupyterCellMark", { fg = green, bg = cell_bg })
+  set(0, "JupyterCellHint", { fg = dim })
+  set(0, "JupyterCellBorder", { fg = border })
+  set(0, "MoltenCell", { bg = "#1b242b" })
+  set(0, "MoltenVirtualText", { fg = fg })
+  set(0, "MoltenOutputWin", { fg = fg, bg = cell_bg })
+  set(0, "MoltenOutputBorder", { fg = border })
+  set(0, "MoltenOutputBorderSuccess", { fg = green })
+  set(0, "MoltenOutputBorderFail", { fg = orange })
 end
-
-local function cells()
-	local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-	local marks = {}
-	for i, line in ipairs(lines) do
-		if line:match(marker) then
-			table.insert(marks, i)
-		end
-	end
-	if #marks == 0 then
-		return { { mark = 0, first = 1, last = #lines, code = true } }
-	end
-	local list = {}
-	for n, m in ipairs(marks) do
-		local last = (marks[n + 1] or #lines + 1) - 1
-		while last > m and lines[last]:match("^%s*$") do
-			last = last - 1
-		end
-		table.insert(list, {
-			mark = m,
-			first = m + 1,
-			last = last,
-			code = not lines[m]:find("[markdown]", 1, true),
-		})
-	end
-	return list
-end
-
-local function current_index(list)
-	local row = vim.fn.line(".")
-	local index = 1
-	for n, c in ipairs(list) do
-		if c.mark <= row then
-			index = n
-		end
-	end
-	return index
-end
-
-local queue = {}
-local ran = {}
-local ran_ns = vim.api.nvim_create_namespace("jupyter_ran")
-
-local function cell_text(c)
-	return table.concat(vim.api.nvim_buf_get_lines(0, c.first - 1, c.last, false), "\n")
-end
-
-local function ran_mark(c)
-	local row = math.max(c.mark, 1) - 1
-	local found = vim.api.nvim_buf_get_extmarks(0, ran_ns, { row, 0 }, { row, -1 }, {})
-	return found[1] and found[1][1], row
-end
-
-local function remember(c)
-	local buf = vim.api.nvim_get_current_buf()
-	local id, row = ran_mark(c)
-	id = vim.api.nvim_buf_set_extmark(buf, ran_ns, row, 0, { id = id })
-	ran[buf] = ran[buf] or {}
-	ran[buf][id] = cell_text(c)
-end
-
-local function evaluate(list)
-	local buf = vim.api.nvim_get_current_buf()
-	local function send(items)
-		for _, c in ipairs(items) do
-			if c.code and c.first <= c.last then
-				if pcall(vim.fn.MoltenEvaluateRange, c.first, c.last) then
-					remember(c)
-				end
-			end
-		end
-	end
-	if ready() then
-		send(list)
-		return
-	end
-	if queue[buf] then
-		vim.list_extend(queue[buf], list)
-		return
-	end
-	queue[buf] = vim.list_extend({}, list)
-	vim.api.nvim_create_autocmd("User", {
-		pattern = "MoltenKernelReady",
-		once = true,
-		callback = function()
-			vim.schedule(function()
-				local items = queue[buf] or {}
-				queue[buf] = nil
-				if vim.api.nvim_buf_is_valid(buf) then
-					vim.api.nvim_buf_call(buf, function()
-						send(items)
-					end)
-				end
-			end)
-		end,
-	})
-	vim.cmd("MoltenInit python3")
-end
-
-local function save()
-	vim.cmd("stopinsert")
-	local saved = ran[vim.api.nvim_get_current_buf()] or {}
-	local changed = {}
-	for _, c in ipairs(cells()) do
-		local id = ran_mark(c)
-		if id and saved[id] ~= cell_text(c) then
-			table.insert(changed, c)
-		end
-	end
-	if #changed > 0 and ready() then
-		evaluate(changed)
-	end
-	vim.cmd("write")
-end
-
-local function run_cell()
-	local list = cells()
-	local c = list[current_index(list)]
-	local buf = vim.api.nvim_get_current_buf()
-	local id = ran_mark(c)
-	if id and ready() and (ran[buf] or {})[id] == cell_text(c) then
-		local cursor = vim.api.nvim_win_get_cursor(0)
-		vim.api.nvim_win_set_cursor(0, { c.first, 0 })
-		pcall(vim.cmd, "MoltenDelete")
-		vim.api.nvim_win_set_cursor(0, cursor)
-		vim.api.nvim_buf_del_extmark(buf, ran_ns, id)
-		ran[buf][id] = nil
-		return
-	end
-	evaluate({ c })
-end
-
-local function new_cell()
-	local list = cells()
-	local c = list[current_index(list)]
-	local at = math.max(c.last, c.mark)
-	vim.api.nvim_buf_set_lines(0, at, at, false, { "", "# %%", "" })
-	vim.api.nvim_win_set_cursor(0, { at + 3, 0 })
-	vim.cmd("startinsert")
-end
-
-local function run_next()
-	local list = cells()
-	local n = current_index(list)
-	evaluate({ list[n] })
-	if list[n + 1] then
-		vim.api.nvim_win_set_cursor(0, { list[n + 1].mark, 0 })
-		vim.cmd("normal! j")
-	else
-		new_cell()
-	end
-end
-
-local function run_all()
-	evaluate(cells())
-end
-
-_G.JupyterRun = run_cell
-_G.JupyterNext = run_next
-_G.JupyterAll = run_all
-_G.JupyterNew = new_cell
-_G.JupyterStop = function()
-	vim.cmd("MoltenInterrupt")
-end
-_G.JupyterRestart = function()
-	vim.cmd("MoltenRestart!")
-end
-
-local toolbar = table.concat({
-	"%#JupyterBar#",
-	" %@v:lua.JupyterRun@▶ Run (F6)%X ",
-	" %@v:lua.JupyterNext@⏭ Next (F7)%X ",
-	" %@v:lua.JupyterAll@⏩ All (F8)%X ",
-	" %@v:lua.JupyterNew@+ Code (F9)%X ",
-	" %@v:lua.JupyterStop@■ Stop%X ",
-	" %@v:lua.JupyterRestart@↻ Restart%X ",
-	"%=",
-})
 
 return {
-	{
-		"GCBallesteros/jupytext.nvim",
-		lazy = false,
-		opts = {
-			style = "percent",
-			output_extension = "py",
-			force_ft = "python",
-		},
-	},
-	{
-		"benlubas/molten-nvim",
-		version = "^1.0.0",
-		lazy = false,
-		build = ":UpdateRemotePlugins",
-		init = function()
-			vim.g.molten_auto_open_output = false
-			vim.g.molten_virt_text_output = true
-			vim.g.molten_wrap_output = true
-			vim.g.molten_output_win_max_height = 40
-			vim.g.molten_image_provider = "none"
-			vim.g.molten_auto_image_popup = true
-			vim.g.molten_output_virt_lines = false
-			vim.g.molten_use_border_highlights = true
-			vim.g.molten_virt_lines_off_by_1 = false
-			vim.g.molten_virt_text_max_lines = 100
-			vim.g.molten_output_show_more = true
-		end,
-		config = function()
-			set_highlights()
-			vim.api.nvim_create_autocmd("ColorScheme", { callback = set_highlights })
+  {
+    "GCBallesteros/jupytext.nvim",
+    lazy = false,
+    opts = {
+      style = "percent",
+      output_extension = "py",
+      force_ft = "python",
+    },
+  },
+  {
+    "benlubas/molten-nvim",
+    version = "^1.0.0",
+    lazy = false,
+    build = ":UpdateRemotePlugins",
+    init = function()
+      vim.g.molten_auto_open_output = false
+      vim.g.molten_virt_text_output = true
+      vim.g.molten_wrap_output = true
+      vim.g.molten_output_win_max_height = 40
+      vim.g.molten_image_provider = "none"
+      vim.g.molten_auto_image_popup = true
+      vim.g.molten_output_virt_lines = false
+      vim.g.molten_use_border_highlights = true
+      vim.g.molten_virt_lines_off_by_1 = false
+      vim.g.molten_virt_text_max_lines = 100
+      vim.g.molten_output_show_more = true
+    end,
+    config = function()
+      set_highlights()
+      vim.api.nvim_create_autocmd("ColorScheme", { callback = set_highlights })
 
-			local ns = vim.api.nvim_create_namespace("jupyter_cells")
+      local pending = {} -- buf -> cells waiting for the kernel to start
+      local starting = {} -- buf -> MoltenInit already in flight
+      local decorate, attach
 
-			local function attach(buf)
-				local map = function(modes, key, fn, desc)
-					vim.keymap.set(modes, key, fn, { buffer = buf, desc = desc })
-				end
-				map({ "n", "i", "v" }, "<C-s>", save, "Save and update output")
-				map({ "n", "i" }, "<F6>", run_cell, "Run cell or close output")
-				map({ "n", "i" }, "<F7>", run_next, "Run cell and go next")
-				map({ "n", "i" }, "<F8>", run_all, "Run all cells")
-				map({ "n", "i" }, "<F9>", new_cell, "New cell")
-				map("n", "<leader>jo", "<cmd>noautocmd MoltenEnterOutput<cr>", "Open output")
-				map("n", "<leader>jd", "<cmd>MoltenDelete<cr>", "Delete output")
-				map("n", "]c", function()
-					vim.fn.search(marker, "W")
-				end, "Next cell")
-				map("n", "[c", function()
-					vim.fn.search(marker, "bW")
-				end, "Previous cell")
-			end
+      local function pick_cell(list)
+        local row = vim.api.nvim_win_get_cursor(0)[1]
+        local idx = 1
+        for n, c in ipairs(list) do
+          if c.mark <= row then
+            idx = n
+          end
+        end
+        return idx
+      end
 
-			local function decorate(buf)
-				if not vim.api.nvim_buf_is_valid(buf) or buf ~= vim.api.nvim_get_current_buf() then
-					return
-				end
-				vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-				local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-				local n = 0
-				for i, line in ipairs(lines) do
-					if line:match(marker) then
-						n = n + 1
-						local opts = {
-							line_hl_group = "JupyterCellLine",
-							end_col = #line,
-							hl_group = "JupyterCellMark",
-							virt_text = { { "   [" .. n .. "]", "JupyterCellHint" } },
-							virt_text_pos = "eol",
-						}
-						if i > 1 then
-							opts.virt_lines = { { { string.rep("─", 90), "JupyterCellBorder" } } }
-							opts.virt_lines_above = true
-						end
-						vim.api.nvim_buf_set_extmark(buf, ns, i - 1, 0, opts)
-					end
-				end
-				local is_notebook = vim.api.nvim_buf_get_name(buf):match("%.ipynb$") ~= nil
-				if n == 0 and not is_notebook then
-					return
-				end
-				if not vim.b[buf].jupyter_maps then
-					vim.b[buf].jupyter_maps = true
-					attach(buf)
-				end
-				vim.schedule(function()
-					if vim.api.nvim_get_current_buf() == buf then
-						vim.wo.winbar = toolbar
-					end
-				end)
-			end
+      local function evaluate(cells_to_run)
+        local buf = vim.api.nvim_get_current_buf()
+        local runnable = {}
+        for _, c in ipairs(cells_to_run) do
+          if c.code and c.first <= c.last then
+            runnable[#runnable + 1] = c
+          end
+        end
+        if #runnable == 0 then
+          return
+        end
 
-			vim.api.nvim_create_autocmd({ "BufWinEnter", "BufEnter", "TextChanged", "TextChangedI", "InsertLeave" }, {
-				pattern = { "*.py", "*.ipynb" },
-				callback = function(a)
-					decorate(a.buf)
-				end,
-			})
-			decorate(vim.api.nvim_get_current_buf())
+        local function send(list)
+          vim.api.nvim_buf_call(buf, function()
+            for _, c in ipairs(list) do
+              pcall(vim.fn.MoltenEvaluateRange, c.first, c.last)
+            end
+          end)
+        end
 
-			vim.api.nvim_create_autocmd("User", {
-				pattern = "MoltenKernelReady",
-				callback = function()
-					if vim.api.nvim_buf_get_name(0):match("%.ipynb$") then
-						pcall(vim.cmd, "MoltenImportOutput")
-					end
-				end,
-			})
-			vim.api.nvim_create_autocmd("BufWritePost", {
-				pattern = "*.ipynb",
-				callback = function()
-					if ready() then
-						pcall(vim.cmd, "MoltenExportOutput!")
-					end
-				end,
-			})
-		end,
-	},
+        if buf_has_kernel() then
+          return send(runnable)
+        end
+
+        pending[buf] = pending[buf] or {}
+        vim.list_extend(pending[buf], runnable)
+        if starting[buf] then
+          return
+        end
+        starting[buf] = true
+        vim.api.nvim_create_autocmd("User", {
+          pattern = "MoltenKernelReady",
+          once = true,
+          callback = function()
+            starting[buf] = nil
+            local queued = pending[buf] or {}
+            pending[buf] = nil
+            vim.schedule(function()
+              if vim.api.nvim_buf_is_valid(buf) then
+                send(queued)
+              end
+            end)
+          end,
+        })
+        vim.notify("Jupyter: starting python3 kernel…", vim.log.levels.INFO)
+        local ok, err = pcall(vim.cmd, "MoltenInit python3")
+        if not ok then
+          starting[buf] = nil
+          pending[buf] = nil
+          vim.notify("Jupyter: failed to start kernel: " .. tostring(err), vim.log.levels.ERROR)
+        end
+      end
+
+      local function run_cell()
+        local list = cell_list(0)
+        local c = list[pick_cell(list)]
+        if not c.code then
+          vim.notify("Jupyter: markdown cell — nothing to run", vim.log.levels.INFO)
+          return
+        end
+        evaluate({ c })
+      end
+
+      local function run_all()
+        evaluate(cell_list(0))
+      end
+
+      local function new_cell()
+        local list = cell_list(0)
+        local c = list[pick_cell(list)]
+        local at = c and math.max(c.last, c.mark) or vim.api.nvim_buf_line_count(0)
+        vim.api.nvim_buf_set_lines(0, at, at, false, { "", "# %%", "" })
+        vim.api.nvim_win_set_cursor(0, { at + 3, 0 })
+        vim.cmd("startinsert!")
+        vim.schedule(function()
+          decorate(vim.api.nvim_get_current_buf())
+        end)
+      end
+
+      local function run_next()
+        local list = cell_list(0)
+        local idx = pick_cell(list)
+        evaluate({ list[idx] })
+        local nxt = list[idx + 1]
+        if nxt then
+          vim.api.nvim_win_set_cursor(0, { math.min(nxt.mark + 1, vim.api.nvim_buf_line_count(0)), 0 })
+        else
+          new_cell()
+        end
+      end
+
+      local function save()
+        vim.cmd("write")
+      end
+
+      attach = function(buf)
+        local map = function(mode, lhs, rhs, desc)
+          vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = desc, silent = true })
+        end
+        map({ "n", "i" }, "<F6>", run_cell, "Jupyter: run cell")
+        map({ "n", "i" }, "<F7>", run_next, "Jupyter: run cell and go next")
+        map({ "n", "i" }, "<F8>", run_all, "Jupyter: run all cells")
+        map({ "n", "i" }, "<F9>", new_cell, "Jupyter: new code cell")
+        map({ "n", "i" }, "<C-s>", save, "Jupyter: save")
+        map("n", "<leader>jo", "<cmd>noautocmd MoltenEnterOutput<cr>", "Jupyter: open output")
+        map("n", "<leader>jd", "<cmd>MoltenDelete<cr>", "Jupyter: delete cell output")
+        map("n", "<leader>ji", "<cmd>MoltenInterrupt<cr>", "Jupyter: interrupt kernel")
+        map("n", "<leader>jr", "<cmd>MoltenRestart!<cr>", "Jupyter: restart kernel")
+        map("n", "]c", function()
+          vim.fn.search(marker, "W")
+        end, "Jupyter: next cell")
+        map("n", "[c", function()
+          vim.fn.search(marker, "bW")
+        end, "Jupyter: previous cell")
+      end
+
+      local toolbar = table.concat({
+        "%#JupyterBar#",
+        "%@v:lua.JupyterRun@ ▶ Run (F6) %X",
+        "%#JupyterCellHint# │ %#JupyterBar#",
+        "%@v:lua.JupyterNext@ ⏭ Next (F7) %X",
+        "%#JupyterCellHint# │ %#JupyterBar#",
+        "%@v:lua.JupyterAll@ ⏩ All (F8) %X",
+        "%#JupyterCellHint# │ %#JupyterBar#",
+        "%@v:lua.JupyterNew@ + Code (F9) %X",
+        "%#JupyterCellHint# │ %#JupyterBar#",
+        "%@v:lua.JupyterStop@ ■ Stop %X",
+        "%#JupyterCellHint# │ %#JupyterBar#",
+        "%@v:lua.JupyterRestart@ ↻ Restart %X",
+        "%#JupyterBar#%=%#JupyterCellHint# %{v:lua.JupyterStatus()} ",
+      })
+
+      decorate = function(buf)
+        if not vim.api.nvim_buf_is_valid(buf) or buf ~= vim.api.nvim_get_current_buf() then
+          return
+        end
+        local name = vim.api.nvim_buf_get_name(buf)
+        local is_ipynb = name:match("%.ipynb$") ~= nil
+        local eligible = vim.bo[buf].buftype == ""
+          and (is_ipynb or name:match("%.py$") ~= nil or vim.bo[buf].filetype == "python")
+        local win = vim.api.nvim_get_current_win()
+
+        if not eligible then
+          if vim.wo[win].winbar == toolbar then
+            vim.wo[win].winbar = ""
+          end
+          return
+        end
+
+        vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+        local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+        local marks, n = {}, 0
+        for i, line in ipairs(lines) do
+          if line:match(marker) then
+            n = n + 1
+            marks[n] = i
+            local kind = line:find("markdown", 1, true) and "Markdown" or "Code"
+            local opts = {
+              line_hl_group = "JupyterCellLine",
+              end_col = #line,
+              hl_group = "JupyterCellMark",
+              virt_text = { { "  [" .. n .. "] " .. kind, "JupyterCellHint" } },
+              virt_text_pos = "eol",
+            }
+            if i > 1 then
+              opts.virt_lines = { { { string.rep("─", 120), "JupyterCellBorder" } } }
+              opts.virt_lines_above = true
+            end
+            vim.api.nvim_buf_set_extmark(buf, ns, i - 1, 0, opts)
+          end
+        end
+        vim.b[buf].jupyter_marks = marks
+
+        local notebook = n > 0 or is_ipynb
+        if notebook and not vim.b[buf].jupyter_maps then
+          vim.b[buf].jupyter_maps = true
+          attach(buf)
+        end
+        if notebook then
+          if vim.wo[win].winbar ~= toolbar then
+            vim.wo[win].winbar = toolbar
+          end
+        elseif vim.wo[win].winbar == toolbar then
+          vim.wo[win].winbar = ""
+        end
+      end
+
+      -- bring saved outputs back from the .ipynb once a kernel is up
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "MoltenKernelReady",
+        callback = function()
+          local buf = vim.api.nvim_get_current_buf()
+          if vim.api.nvim_buf_get_name(buf):match("%.ipynb$") then
+            vim.schedule(function()
+              if vim.api.nvim_buf_is_valid(buf) then
+                vim.api.nvim_buf_call(buf, function()
+                  pcall(vim.cmd, "silent! MoltenImportOutput")
+                end)
+              end
+            end)
+          end
+        end,
+      })
+
+      -- keep the .ipynb updated with fresh outputs on save
+      vim.api.nvim_create_autocmd("BufWritePost", {
+        pattern = "*.ipynb",
+        callback = function(ev)
+          if molten_ready() then
+            vim.api.nvim_buf_call(ev.buf, function()
+              pcall(vim.cmd, "silent! MoltenExportOutput!")
+            end)
+          end
+        end,
+      })
+
+      vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter", "WinEnter" }, {
+        callback = function()
+          decorate(vim.api.nvim_get_current_buf())
+        end,
+      })
+      vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "InsertLeave" }, {
+        callback = function(a)
+          if vim.bo[a.buf].buftype == "" then
+            decorate(a.buf)
+          end
+        end,
+      })
+
+      _G.JupyterRun = run_cell
+      _G.JupyterNext = run_next
+      _G.JupyterAll = run_all
+      _G.JupyterNew = new_cell
+      _G.JupyterStop = function()
+        pcall(vim.cmd, "MoltenInterrupt")
+      end
+      _G.JupyterRestart = function()
+        pcall(vim.cmd, "MoltenRestart!")
+      end
+      _G.JupyterStatus = function()
+        local buf = vim.api.nvim_get_current_buf()
+        local marks = vim.b[buf].jupyter_marks or {}
+        local row = vim.api.nvim_win_get_cursor(0)[1]
+        local idx = 1
+        for n, m in ipairs(marks) do
+          if m <= row then
+            idx = n
+          end
+        end
+        local label = #marks > 0 and ("Cell " .. idx .. "/" .. #marks) or "Notebook"
+        local kernel = "○ no kernel"
+        local ok, kernels = pcall(vim.fn.MoltenRunningKernels, true)
+        if ok and type(kernels) == "table" and #kernels > 0 then
+          kernel = "● " .. table.concat(kernels, ", ")
+        end
+        return label .. "  " .. kernel
+      end
+    end,
+  },
 }
