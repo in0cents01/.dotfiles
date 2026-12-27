@@ -14,6 +14,54 @@
 
 ---
 
+Personal configuration files for a Linux workstation: **Neovim** (LazyVim),
+**Zsh** + **Fish**, **tmux**, **kitty**, **alacritty**, **Starship**, **Git**
+and **VS Code**.
+
+## Highlights
+
+- **Neovim** — LazyVim on lazy.nvim, Telescope, neo-tree, yazi, blink.cmp,
+  treesitter, Mason + LSP, error-lens diagnostics, gitsigns, nvim-dap
+  debugging (VS Code style), VS Code-style Jupyter notebooks with molten-nvim,
+  rendered Markdown + browser preview, many colorschemes with a global
+  no-italic policy.
+- **Shell** — Zsh with cached fzf/zoxide/starship init, eza/bat aliases and a
+  gruvbox `LS_COLORS`; Fish with a yazi `y` wrapper and dotfile helper
+  functions; Starship prompt.
+- **Terminal** — kitty and alacritty share the same minimal flat look
+  (Maple Mono, dark `#101010`, block cursor, no decorations).
+- **tmux** — zsh shell, top status bar, simple pane borders, TPM with
+  resurrect / continuum / yank / vim-tmux-navigator.
+- **Git** — rebase-on-pull, auto-stash, rerere, zdiff3 conflicts and aliases.
+
+## Repository structure
+
+| Path | Target | Description |
+| --- | --- | --- |
+| `nvim/` | `~/.config/nvim/` | Neovim / LazyVim configuration |
+| `kitty/kitty.conf` | `~/.config/kitty/kitty.conf` | Kitty terminal |
+| `alacritty/alacritty.toml` | `~/.config/alacritty/alacritty.toml` | Alacritty terminal |
+| `fish/config.fish` | `~/.config/fish/config.fish` | Fish shell |
+| `.zsh/.zshrc` | `~/.zshrc` | Zsh shell |
+| `.zsh/starship.toml` | `~/.config/starship.toml` | Starship prompt |
+| `.tmux/tmux.conf` | `~/.tmux.conf` | tmux multiplexer |
+| `git/.gitconfig` | `~/.gitconfig` | Git configuration |
+| `.vscode/settings.json` | `~/.config/Code/User/settings.json` | VS Code user settings |
+| `assets/` | — | Screenshots and GIFs |
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/installation.md](docs/installation.md) | Prerequisites, cloning, linking configs, first launch, Jupyter venv, tmux plugins |
+| [docs/neovim.md](docs/neovim.md) | Neovim layout, plugin inventory, LSP/Mason, Jupyter, debugging, markdown, themes |
+| [docs/keymaps.md](docs/keymaps.md) | Full Neovim keybinding cheat sheet |
+| [docs/shell.md](docs/shell.md) | Zsh, Fish, aliases, functions, Starship |
+| [docs/terminal.md](docs/terminal.md) | Kitty and Alacritty |
+| [docs/tmux.md](docs/tmux.md) | tmux settings and plugins |
+| [docs/git.md](docs/git.md) | Git behaviour and aliases |
+| [docs/vscode.md](docs/vscode.md) | VS Code settings |
+
 ## Preview
 
 ![Neovim and tmux preview](/assets/dotpreview.png)
@@ -22,7 +70,7 @@
 ## Jupyter Neovim
 
 
-![jupyter in neovim](/assets/TEST.gif)
+![jupyter in neovim](/assets/screencast_hq.gif)
 
 
 ## Markdown Neovim
@@ -30,8 +78,15 @@
 
 ![Markdown neovim](/assets/video.gif)
 
+## Cursor 
+
+ ![Cursor](/assets/screencast_13s.gif)
+
 
 ## Installation
+
+> Quick start for Neovim below. Full setup for every component (fonts,
+> terminals, tmux, Jupyter) is in [docs/installation.md](docs/installation.md).
 
 ### 1. Install Neovim 0.12.5 (Linux x86_64)
 
@@ -44,14 +99,14 @@ echo 'export PATH="$PATH:/opt/nvim-linux-x86_64/bin"' >> ~/.zshrc
 
 ### 2. Install a Nerd Font
 
-```sh
-mkdir -p ~/.local/share/fonts/IosevkaNerdFont
-cd /tmp &&
-wget https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Iosevka.zip &&
-unzip -o Iosevka.zip -d ~/.local/share/fonts/IosevkaNerdFont)
-fc-cache -fv
-fc-list | grep -i "Iosevka Nerd"
+The terminal configs use **Maple Mono**. Any Nerd Font works as long as you
+set its name in `kitty/kitty.conf` and `alacritty/alacritty.toml`.
 
+```sh
+mkdir -p ~/.local/share/fonts/MapleMono
+# download Maple Mono NF and unzip into that folder
+fc-cache -fv
+fc-list | grep -i "Maple Mono"
 ```
 
 ### 3. Clone the repository
