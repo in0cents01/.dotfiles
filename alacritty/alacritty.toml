@@ -1,19 +1,19 @@
 [window]
-padding = { x = 10, y = 8 }
-decorations = "Full"         # or "None" for borderless
-opacity = 0.99 
-dynamic_padding = true  
-decorations_theme_variant = "Dark"
+padding = { x = 0, y = 0 }
+decorations = "None"
+dynamic_padding = false
+opacity = 1
 
-[font]
-normal = { family = "Comic Mono", style = "Light" }
+[font] 
+normal = { family = "Maple Mono", style = "Regular" }
+
 size = 11.5
 
 [cursor]
 style = { shape = "Block", blinking = "Off" }
 
 [scrolling]
-history = 10000 
+history = 10000
 
 [keyboard]
 bindings = [
@@ -21,6 +21,8 @@ bindings = [
 ]
 
 [colors.primary]
-background = "#0d1526"
-foreground = "#c8d3e8"
+background = "#101010"
+foreground = "#c8d3e8" 
+ 
+
 
