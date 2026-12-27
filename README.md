@@ -16,19 +16,19 @@
 
 ## Preview
 
-![Neovim and tmux preview](/assets/preview.png)
+![Neovim and tmux preview](/assets/dotpreview.png)
 
 
 ## Jupyter Neovim
 
 
-![jupyter in neovim](/assets/jupyter.gif) 
+![jupyter in neovim](/assets/TEST.gif)
 
 
 ## Markdown Neovim
 
 
-![Markdown neovim](/assets/video.gif) 
+![Markdown neovim](/assets/video.gif)
 
 
 ## Installation
