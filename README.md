@@ -12,7 +12,6 @@
  
 </div>
 
-
 ## Preview
 
 ![Neovim and tmux preview](/assets/dotpreview.png)
