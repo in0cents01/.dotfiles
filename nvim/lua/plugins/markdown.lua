@@ -1,152 +1,71 @@
+-- ~/.config/nvim/lua/plugins/markdown.lua
+-- Markdown support for Neovim 0.10+ with lazy.nvim
+
 return {
+	-- Render headings, tables, code blocks and checkboxes inside Neovim
 	{
 		"MeanderingProgrammer/render-markdown.nvim",
 		ft = { "markdown" },
-		dependencies = {
-			"nvim-treesitter/nvim-treesitter",
-			"nvim-tree/nvim-web-devicons",
-		},
+		dependencies = { "echasnovski/mini.icons" },
+		init = function()
+			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("markdown_settings", { clear = true }),
+				pattern = "markdown",
+				callback = function(event)
+					local opt = vim.opt_local
+					opt.wrap = true
+					opt.linebreak = true
+					opt.breakindent = true
+					opt.spell = true
+					opt.spelllang = { "en_us" }
+					opt.conceallevel = 2
+
+					-- Move by screen line on wrapped text
+					local map = vim.keymap.set
+					map("n", "j", "v:count == 0 ? 'gj' : 'j'", { buffer = event.buf, expr = true })
+					map("n", "k", "v:count == 0 ? 'gk' : 'k'", { buffer = event.buf, expr = true })
+				end,
+			})
+		end,
 		opts = {
-			file_types = { "markdown" },
-			render_modes = { "n", "c", "t" },
-			heading = { sign = false, position = "inline" },
-			code = {
-				sign = false,
-				width = "block",
-				right_pad = 1,
-				border = "thin",
-			},
-			checkbox = {
-				unchecked = { icon = "󰄱 " },
-				checked = { icon = "󰱒 " },
-			},
-			pipe_table = { preset = "round" },
-			latex = { enabled = true },
+			heading = { sign = false },
+			code = { sign = false, width = "block", right_pad = 2 },
+			latex = { enabled = false },
 		},
 		keys = {
-			{ "<leader>mr", "<cmd>RenderMarkdown toggle<cr>", desc = "Markdown: toggle render" },
+			{ "<leader>mr", "<cmd>RenderMarkdown toggle<cr>", ft = "markdown", desc = "Toggle rendering" },
 		},
 	},
 
+	-- Live preview in the browser
 	{
 		"iamcco/markdown-preview.nvim",
+		cmd = { "MarkdownPreview", "MarkdownPreviewStop", "MarkdownPreviewToggle" },
 		ft = { "markdown" },
-		cmd = { "MarkdownPreviewToggle", "MarkdownPreview", "MarkdownPreviewStop" },
+		init = function()
+			vim.g.mkdp_auto_start = 1 -- open the browser when a markdown file opens
+			vim.g.mkdp_auto_close = 1 -- close the preview when you leave the buffer
+			vim.g.mkdp_echo_preview_url = 1 -- show the URL in case no browser opens
+			vim.g.mkdp_browser = "" -- "" = system default, or e.g. "firefox"
+		end,
 		build = function()
 			require("lazy").load({ plugins = { "markdown-preview.nvim" } })
 			vim.fn["mkdp#util#install"]()
 		end,
-		init = function()
-			vim.g.mkdp_filetypes = { "markdown" }
-			vim.g.mkdp_auto_close = 1
-			vim.g.mkdp_theme = "dark"
-			vim.g.mkdp_echo_preview_url = 1
-		end,
 		keys = {
-			{ "<leader>mp", "<cmd>MarkdownPreviewToggle<cr>", desc = "Markdown: browser preview" },
+			{ "<leader>mp", "<cmd>MarkdownPreviewToggle<cr>", ft = "markdown", desc = "Browser preview" },
 		},
 	},
 
+	-- Continue lists automatically and toggle checkboxes
 	{
 		"bullets-vim/bullets.vim",
-		ft = { "markdown", "text" },
+		ft = { "markdown", "text", "gitcommit" },
 		init = function()
-			vim.g.bullets_enabled_file_types = { "markdown", "text" }
-			vim.g.bullets_checkbox_markers = " .oOX"
-		end,
-	},
-	{
-		"dhruvasagar/vim-table-mode",
-		ft = { "markdown" },
-		init = function()
-			vim.g.table_mode_corner = "|"
+			vim.g.bullets_enabled_file_types = { "markdown", "text", "gitcommit" }
 		end,
 		keys = {
-			{ "<leader>mt", "<cmd>TableModeToggle<cr>", desc = "Markdown: table mode" },
+			{ "<leader>mx", "<cmd>ToggleCheckbox<cr>", ft = "markdown", desc = "Toggle checkbox" },
 		},
-	},
-	{
-		"HakonHarnes/img-clip.nvim",
-		ft = { "markdown" },
-		opts = {
-			default = {
-				dir_path = "assets",
-				relative_to_current_file = true,
-				prompt_for_file_name = true,
-				use_absolute_path = false,
-			},
-		},
-		keys = {
-			{ "<leader>mi", "<cmd>PasteImage<cr>", desc = "Markdown: paste image" },
-		},
-	},
-
-	{
-		"nvim-treesitter/nvim-treesitter",
-		opts = function(_, opts)
-			opts.ensure_installed = opts.ensure_installed or {}
-			vim.list_extend(opts.ensure_installed, {
-				"markdown",
-				"markdown_inline",
-				"html",
-				"latex",
-				"yaml",
-			})
-		end,
-	},
-	{
-		"neovim/nvim-lspconfig",
-		opts = { servers = { marksman = {} } },
-	},
-	{
-		"stevearc/conform.nvim",
-		optional = true,
-		opts = { formatters_by_ft = { markdown = { "prettier" } } },
-	},
-	{
-		"mfussenegger/nvim-lint",
-		optional = true,
-		opts = { linters_by_ft = { markdown = { "markdownlint-cli2" } } },
-	},
-
-	{
-		"nvim-lua/plenary.nvim",
-		lazy = false,
-		config = function()
-			vim.api.nvim_create_autocmd("FileType", {
-				pattern = "markdown",
-				group = vim.api.nvim_create_augroup("MarkdownPowerhouse", { clear = true }),
-				callback = function(ev)
-					local o = vim.opt_local
-					o.wrap = true
-					o.linebreak = true
-					o.breakindent = true
-					o.spell = true
-					o.spelllang = "en_us"
-					o.conceallevel = 2
-					o.foldmethod = "expr"
-					o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-					o.foldlevel = 99
-
-					local map = function(lhs, rhs, desc, mode)
-						vim.keymap.set(mode or "n", lhs, rhs, { buffer = ev.buf, desc = desc })
-					end
-					map("j", "gj", "Down (visual)")
-					map("k", "gk", "Up (visual)")
-					map("<C-b>", 'c**<C-r>"**<Esc>', "Bold", "v")
-					map("<C-i>", 'c*<C-r>"*<Esc>', "Italic", "v")
-					map("<C-k>", 'c[<C-r>"]()<Left>', "Link", "v")
-					map("<leader>mx", function()
-						local line = vim.api.nvim_get_current_line()
-						if line:match("%[ %]") then
-							line = line:gsub("%[ %]", "[x]", 1)
-						elseif line:match("%[[xX]%]") then
-							line = line:gsub("%[[xX]%]", "[ ]", 1)
-						end
-						vim.api.nvim_set_current_line(line)
-					end, "Toggle checkbox")
-				end,
-			})
-		end,
 	},
 }
