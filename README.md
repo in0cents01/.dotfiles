@@ -36,7 +36,7 @@ echo 'export PATH="$PATH:/opt/nvim-linux-x86_64/bin"' >> ~/.zshrc
 ### 2. Install a Nerd Font
 
 ```sh
-mkdir -p ~/.local/share/fonts/IosevkaNerdFont(
+mkdir -p ~/.local/share/fonts/IosevkaNerdFont
 cd /tmp &&
 wget https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Iosevka.zip &&
 unzip -o Iosevka.zip -d ~/.local/share/fonts/IosevkaNerdFont)

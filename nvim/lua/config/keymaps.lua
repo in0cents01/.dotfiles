@@ -10,7 +10,6 @@
 --
 --
 vim.keymap.set("i", "jj", "<Esc>", { desc = "Exit insert mode" })
-vim.keymap.set("n", "<F5>", "<cmd>Neotree toggle<cr>", { desc = "Toggle file tree" })
 
 -- lua/config/keymaps.lua
 local map = vim.keymap.set

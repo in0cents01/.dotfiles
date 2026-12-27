@@ -56,7 +56,7 @@ vim.api.nvim_create_autocmd("User", { pattern = "VeryLazy", callback = apply })
 vim.api.nvim_create_autocmd("LspAttach", { callback = apply })
 vim.api.nvim_create_autocmd("ColorScheme", { callback = colors })
 
-vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, { desc = "Show error" })
+vim.keymap.set("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Show error" })
 
 return {
 	{

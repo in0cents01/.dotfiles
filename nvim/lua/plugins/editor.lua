@@ -180,7 +180,6 @@ return {
 				jsonls = {},
 				yamlls = {},
 				bashls = {},
-				lua_ls = {},
 				rust_analyzer = {},
 				gopls = {},
 				jdtls = {},

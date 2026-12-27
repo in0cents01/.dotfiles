@@ -59,7 +59,7 @@ return {
 				map("K", vim.lsp.buf.hover, "Hover docs")
 				map("<leader>rn", vim.lsp.buf.rename, "Rename symbol")
 				map("<leader>ca", vim.lsp.buf.code_action, "Code action")
-				map("<leader>f", function()
+				map("<leader>cf", function()
 					vim.lsp.buf.format({ async = true })
 				end, "Format")
 				map("[d", function()
@@ -68,13 +68,7 @@ return {
 				map("]d", function()
 					vim.diagnostic.jump({ count = 1 })
 				end, "Next diagnostic")
-				map("<leader>e", vim.diagnostic.open_float, "Line diagnostics")
-
-				-- Built-in LSP completion (no extra plugin needed)
-				local client = vim.lsp.get_client_by_id(ev.data.client_id)
-				if client and client:supports_method("textDocument/completion") then
-					vim.lsp.completion.enable(true, client.id, ev.buf, { autotrigger = true })
-				end
+				map("<leader>cd", vim.diagnostic.open_float, "Line diagnostics")
 			end,
 		})
 	end,

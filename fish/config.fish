@@ -42,7 +42,7 @@ if status is-interactive
     end
 
     function dot -a what
-        ln-swap ~/.config/$what ~/dotfiles/.config/$what
+        ln-swap ~/.config/$what ~/.dotfiles/$what
     end
 
     bind ctrl-z 'fg 2>/dev/null; commandline -f repaint' # reopen with C-z
