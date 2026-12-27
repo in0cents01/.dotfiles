@@ -33,6 +33,9 @@
 
  ![Cursor](/assets/screencast_13s.gif)
 
+## Multi Cusor
+ 
+ ![Cursor](/assets/video_1_hd.gif)
 
 ## Installation
 
