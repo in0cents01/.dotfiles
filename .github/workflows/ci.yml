@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  configs:
+    name: Validate config files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install validators
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fish kitty lua5.1 tmux zsh
+
+      - name: Validate JSON
+        run: jq empty nvim/lazyvim.json nvim/lazy-lock.json .vscode/settings.json
+
+      - name: Validate TOML
+        run: |
+          python3 - <<'EOF'
+          import pathlib, tomllib
+
+          for path in ("alacritty/alacritty.toml", ".zsh/starship.toml", "nvim/stylua.toml"):
+              tomllib.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+              print("ok:", path)
+          EOF
+
+      - name: Validate fish config
+        run: fish -n fish/config.fish
+
+      - name: Validate zsh config
+        run: zsh -n .zsh/.zshrc
+
+      - name: Validate Lua syntax
+        run: find nvim -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+
+      - name: Validate git config
+        run: git config -f git/.gitconfig --list > /dev/null
+
+      - name: Validate tmux config
+        run: |
+          tmux -f .tmux/tmux.conf -L ci new-session -d -s ci
+          tmux -L ci kill-server
+
+      - name: Validate kitty config
+        run: kitty +runpy "from kitty.config import load_config; load_config('kitty/kitty.conf')"
+
+  neovim:
+    name: Neovim config
+    runs-on: ubuntu-latest
+    env:
+      NVIM_VERSION: v0.12.5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Neovim
+        run: |
+          curl -fsSLO "https://github.com/neovim/neovim/releases/download/${NVIM_VERSION}/nvim-linux-x86_64.tar.gz"
+          mkdir -p "$HOME/.local/opt"
+          tar -C "$HOME/.local/opt" -xzf nvim-linux-x86_64.tar.gz
+          echo "$HOME/.local/opt/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Copy config into place
+        run: |
+          mkdir -p "$HOME/.config"
+          cp -r nvim "$HOME/.config/nvim"
+
+      - name: Install plugins
+        timeout-minutes: 10
+        run: nvim --headless "+Lazy! install" +qa
+
+      - name: Verify all plugins are installed
+        run: |
+          nvim --headless "+lua local lazy = require('lazy') local missing = {} for _, p in ipairs(lazy.plugins()) do if not p._.installed then table.insert(missing, p.name) end end if #missing > 0 then vim.api.nvim_err_writeln('Missing plugins: ' .. table.concat(missing, ', ')) vim.cmd('cquit 1') else print('All ' .. #lazy.plugins() .. ' plugins installed') end" +qa
+
+      - name: Verify startup has no errors
+        run: |
+          log="$RUNNER_TEMP/nvim-startup.log"
+          nvim --headless "+qa" >"$log" 2>&1
+          cat "$log"
+          if grep -Eq 'Error executing|^E[0-9]+:' "$log"; then
+            echo "::error::Neovim reported errors on startup"
+            exit 1
+          fi
