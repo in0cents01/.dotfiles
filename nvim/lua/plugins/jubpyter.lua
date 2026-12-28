@@ -54,6 +54,30 @@ local function buf_has_kernel()
   return ok and type(kernels) == "table" and #kernels > 0
 end
 
+-- MoltenImportOutput warns "No cell outputs to import" on notebooks that have
+-- none saved yet, so only call it when the file really carries outputs.
+local function nb_has_outputs(path)
+  if not path or path == "" then
+    return false
+  end
+  local f = io.open(path, "r")
+  if not f then
+    return false
+  end
+  local content = f:read("*a")
+  f:close()
+  local ok, nb = pcall(vim.json.decode, content or "")
+  if not ok or type(nb) ~= "table" or type(nb.cells) ~= "table" then
+    return false
+  end
+  for _, c in ipairs(nb.cells) do
+    if type(c) == "table" and type(c.outputs) == "table" and #c.outputs > 0 then
+      return true
+    end
+  end
+  return false
+end
+
 local function cell_list(buf)
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local marks = {}
@@ -339,7 +363,8 @@ return {
         pattern = "MoltenKernelReady",
         callback = function()
           local buf = vim.api.nvim_get_current_buf()
-          if vim.api.nvim_buf_get_name(buf):match("%.ipynb$") then
+          local name = vim.api.nvim_buf_get_name(buf)
+          if name:match("%.ipynb$") and nb_has_outputs(vim.fn.resolve(name)) then
             vim.schedule(function()
               if vim.api.nvim_buf_is_valid(buf) then
                 vim.api.nvim_buf_call(buf, function()
