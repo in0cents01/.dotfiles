@@ -1,5 +1,5 @@
 name: CI
- 
+
 on:
   push:
     branches: [main]
@@ -90,4 +90,7 @@ jobs:
           if grep -Eq 'Error executing|^E[0-9]+:' "$log"; then
             echo "::error::Neovim reported errors on startup"
             exit 1
-          fi
+          fi 
+
+
+
